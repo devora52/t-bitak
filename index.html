@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sesli yardımcı sürücü: 3B taslak</title>
+<meta name="claude:search" content="Görme engelliler için bisiklet gidonuna takılan yapay zekâlı kamera fikrinin gezilebilir 3 boyutlu taslağı. Parçalara dokunup açıklamaları okunur, etraftaki engellerin sesli betimlemesi denenir.">
+<style>
+:root{--p:#fff;--i:#14213d;--a:#ffb000;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--p:#14213d;--i:#fff;color-scheme:dark}}
+:root[data-theme=dark]{--p:#14213d;--i:#fff}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--p);color:var(--i);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:10px 14px}
+h1{font-size:19px;margin:0}
+#s{flex:1;min-height:0;touch-action:none}
+#bilgi{min-height:3em;margin:0 0 8px;border-left:4px solid var(--a);padding-left:10px}
+footer{max-height:38%;overflow-y:auto}
+button{font:inherit;padding:8px 12px;margin:0 4px 6px 0;border:2px solid var(--i);border-radius:6px;background:var(--p);color:var(--i)}
+button:focus-visible{outline:3px solid var(--a)}
+</style>
+</head>
+<body>
+<header><h1>Sesli yardımcı sürücü</h1>Sürükle: çevir. Tekerlek veya iki parmak: yaklaş. WASD veya oklar: gez. Parçaya dokun: öğren.</header>
+<div id="s" role="img" aria-label="Bisiklet ve çevresinin 3 boyutlu modeli"></div>
+<footer>
+<p id="bilgi" aria-live="polite">Bir parça seç ya da “Etrafı betimle”ye bas.</p>
+<div id="b"><button id="betimle">Etrafı betimle</button></div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const el=document.getElementById('s'),bilgi=document.getElementById('bilgi'),bar=document.getElementById('b');
+if(!window.THREE){bilgi.textContent='3B kütüphanesi yüklenemedi. Sayfayı yenile.'}else{
+const T=THREE,sc=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,200),r=new T.WebGLRenderer({antialias:true,alpha:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(r.domElement);
+sc.add(new T.HemisphereLight(0xffffff,0x445066,1));
+const d=new T.DirectionalLight(0xffffff,.5);d.position.set(4,8,5);sc.add(d);
+const M=c=>new T.MeshLambertMaterial({color:c}),V=(x,y,z)=>new T.Vector3(x,y,z),tik=[];
+function ekle(g,c,x,y,z,k){const m=new T.Mesh(g,M(c));m.position.set(x,y,z);sc.add(m);if(k){m.userData.k=k;tik.push(m)}return m}
+const B=(a,b,c)=>new T.BoxGeometry(a,b,c),S=a=>new T.SphereGeometry(a,20,14),C=(a,h)=>new T.CylinderGeometry(a,a,h,16);
+function boru(a,b,c=0x2f6fd0,w=.05,k){const v=b.clone().sub(a),m=ekle(C(w,v.length()),c,0,0,0,k);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());return m}
+r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+d.position.set(4,9,5);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-8,right:8,top:8,bottom:-8});d.shadow.bias=-.0005;
+const G=(g,c,x=0,y=0,z=0,k,ro=.6,me=.1)=>{const m=ekle(g,c,x,y,z,k);m.material=new T.MeshStandardMaterial({color:c,roughness:ro,metalness:me});m.castShadow=m.receiveShadow=true;return m};
+// iki nokta arasında uçları yuvarlak, incelen parça
+function uzuv(a,b,r1,r2,c,k,me=.05){const v=b.clone().sub(a),m=G(new T.CylinderGeometry(r2,r1,v.length(),20,1,true),c,0,0,0,k,.6,me);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());G(S(r1),c,a.x,a.y,a.z,k,.6,me);G(S(r2),c,b.x,b.y,b.z,k,.6,me)}
+const egri=(n,w,c,k,ro=.5,me=.3)=>G(new T.TubeGeometry(new T.CatmullRomCurve3(n),40,w,12),c,0,0,0,k,ro,me);
+const yay=(x,y,R,a,b)=>Array.from({length:12},(_,i)=>{const t=a+(b-a)*i/11;return V(x+Math.cos(t)*R,y+Math.sin(t)*R,0)});
+// bisiklet
+for(const x of[-1,1]){G(new T.TorusGeometry(.61,.055,20,90),0x151515,x,.67,0,0,.95);G(new T.TorusGeometry(.545,.022,12,90),0xc8ccd2,x,.67,0,0,.3,.6);
+for(let i=0;i<28;i++){const a=i*Math.PI/14,z=i%2?.05:-.05;boru(V(x,.67,z),V(x+Math.cos(a)*.54,.67+Math.sin(a)*.54,0),0xb8bcc4,.004)}
+G(C(.05,.14),0x999fa8,x,.67,0,0,.3,.6).rotation.x=Math.PI/2;egri(yay(x,.67,.71,.35,x<0?2.9:2.4),.028,0x1d3f72)}
+const BB=V(-.15,.62,0),SL=V(-.38,1.4,0),UST=V(.62,1.5,0),ALT=V(.7,1.28,0),mav=0x2463c4;
+for(const[a,b,w]of[[BB,SL,.04],[BB,ALT,.052],[SL,UST,.036],[UST,ALT,.055]])uzuv(a,b,w,w,mav,0,.4);
+for(const z of[-.08,.08]){uzuv(V(-1,.67,z),BB,.02,.028,mav,0,.4);uzuv(V(-1,.67,z),SL,.018,.022,mav,0,.4);egri([V(.7,1.28,z),V(.82,1.02,z),V(1,.67,z)],.028,mav)}
+uzuv(SL,V(-.42,1.55,0),.022,.022,0xc8ccd2,0,.6);
+const se=G(S(1),0x222222,-.42,1.58,0,0,.8);se.scale.set(.22,.045,.1);
+uzuv(UST,V(.62,1.72,0),.028,.028,0x333333);
+egri([V(.5,1.72,-.52),V(.6,1.76,-.3),V(.64,1.73,0),V(.6,1.76,.3),V(.5,1.72,.52)],.025,0x333333);
+G(new T.TorusGeometry(.17,.015,8,40),0x555a63,-.15,.62,.09,0,.3,.6);
+for(const[z,s]of[[.14,1],[-.14,-1]]){const p=V(-.15+.2*s,.62-.12*s,z);uzuv(V(-.15,.62,z),p,.022,.018,0x555a63);G(B(.16,.04,.12),0x222222,p.x,p.y,z*1.4)}
+// takılan cihazlar
+uzuv(V(.64,1.73,0),V(.7,1.86,0),.035,.035,0x222222,'kamera');G(C(.1,.07),0x2b2b2b,.71,1.89,0,'kamera');
+G(new T.SphereGeometry(.095,32,16,0,7,0,1.6),0x16202c,.71,1.92,0,'kamera',.05,.6);
+for(let i=0;i<4;i++){const a=i*Math.PI/2;G(S(.022),0x66ccff,.71+Math.cos(a)*.085,1.95,Math.sin(a)*.085,'kamera',.1,.5)}
+uzuv(V(.76,1.62,-.09),V(.76,1.62,.09),.055,.055,0x333333,'sensor');for(const z of[-.06,.06])G(S(.035),0xd7263d,.81,1.62,z,'sensor',.2);
+uzuv(V(.08,.99,0),V(.36,1.14,0),.085,.085,0x1b998b,'beyin');uzuv(V(-.29,.82,0),V(-.35,1.18,0),.075,.075,0x7a4fbf,'pil');
+for(const s of[-1,1])uzuv(V(.57,1.75,s*.36),V(.5,1.72,s*.54),.047,.047,0xffb000,'titresim');
+// arka kamera ve sensör
+uzuv(V(-.42,1.45,0),V(-1.45,1.42,0),.022,.022,0x333333,'arka');uzuv(V(-1,.67,0),V(-1.45,1.42,0),.018,.018,0x333333,'arka');
+G(C(.1,.07),0x2b2b2b,-1.47,1.47,0,'arka');G(new T.SphereGeometry(.095,32,16,0,7,0,1.6),0x16202c,-1.47,1.5,0,'arka',.05,.6);
+for(let i=0;i<4;i++){const a=i*Math.PI/2;G(S(.022),0x66ccff,-1.47+Math.cos(a)*.085,1.53,Math.sin(a)*.085,'arka',.1,.5)}
+uzuv(V(-1.54,1.34,-.08),V(-1.54,1.34,.08),.045,.045,0x333333,'arka');for(const z of[-.05,.05])G(S(.03),0xd7263d,-1.58,1.34,z,'arka',.2);
+// ışıklar, acil düğme, kablolar, zincir
+uzuv(V(.72,1.4,0),V(.86,1.4,0),.05,.07,0x222222,'isik');G(S(.055),0xfff3b0,.88,1.4,0,'isik',.1).material.emissive.set(0xffe680);
+G(S(.045),0xff2020,-1.5,1.22,0,'isik',.2).material.emissive.set(0xaa0000);
+uzuv(V(.6,1.74,-.18),V(.6,1.81,-.18),.045,.045,0xe01010,'acil');
+for(const s of[-1,1]){egri([V(.6,1.73,s*.33),V(.85,1.8,s*.18),V(.82,1.45,s*.08),V(s>0?1:.2,s>0?1.25:.9,.08)],.007,0x111111);egri([V(.6,1.75,s*.42),V(.73,1.73,s*.4),V(.74,1.63,s*.36)],.013,0xb8bcc4)}
+egri([V(-1,.76,.11),V(-.6,.77,.11),V(-.15,.79,.11),V(.02,.62,.11),V(-.15,.45,.11),V(-.6,.55,.11),V(-1,.58,.11),V(-1.09,.67,.11),V(-1,.76,.11)],.012,0x333333,0,.4,.7);
+// kaldırım, binalar, gökyüzü
+for(const z of[-2.9,2.9])G(B(15,.12,.55),0xaeb2b8,0,.06,z,0,.9);
+for(const[x,z,yk,c]of[[-5.5,-7.5,3.4,0xd8b08c],[-2,-8,4.4,0xb9c4cf],[2.2,-8,3,0xc97b63]]){G(B(2.8,yk,1.6),c,x,yk/2,z,0,.9);for(let y=.8;y<yk-.3;y+=.9)for(const dx of[-.8,0,.8])G(B(.45,.5,.04),0x27384f,x+dx,y,z+.82,0,.1,.6)}
+sc.background=new T.Color(0xbfd9ee);sc.fog=new T.Fog(0xbfd9ee,16,34);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+// ek özellikler
+uzuv(V(.6,1.74,.16),V(.55,1.8,.16),.02,.02,0x333333,'gps');G(S(.05),0xf2f2f2,.55,1.82,.16,'gps',.3).scale.y=.55;
+uzuv(V(-.14,1.5,0),V(.08,1.52,0),.05,.05,0xe67e22,'dusme');
+G(S(.04),0x111111,.19,2.36,0,'ses',.3);egri([V(.19,2.36,0),V(.16,2.45,.12),V(.08,2.63,.155)],.008,0x111111,'ses');
+uzuv(V(.84,1.13,-.1),V(.84,1.13,.1),.05,.05,0x00a8a8,'fren');for(const z of[-.08,.08])uzuv(V(.84,1.13,z),V(1,1.18,z*.7),.02,.02,0x222222,'fren');
+G(S(.035),0x33ff66,.6,1.81,.2,'uyari',.2).material.emissive.set(0x119933);
+uzuv(V(-2,0,-2.6),V(-2,1.2,-2.6),.04,.04,0x555a63,'uzak');G(B(.5,.85,.07),0x111111,-2,1.6,-2.6,'uzak');G(B(.42,.72,.02),0x4aa8ff,-2,1.6,-2.555,'uzak',.2).material.emissive.set(0x1c4f80);
+for(let i=1;i<8;i++){const t=i/8;G(S(.025),0x4aa8ff,-2+2.7*t,1.7+.25*t+Math.sin(t*Math.PI)*.8,-2.6+2.6*t,'uzak')}
+// trafik ışığı
+uzuv(V(5.5,0,2.4),V(5.5,2.5,2.4),.07,.06,0x4a4f57,'lamba');G(B(.3,.85,.3),0x161616,5.5,2.9,2.4,'lamba');
+for(const[y,c,e]of[[3.17,0xff2a2a,0xcc0000],[2.9,0x4a3a08,0],[2.63,0x0c3a16,0]])G(S(.11),c,5.34,y,2.4,'lamba',.3).material.emissive.set(e);
+// yardımcı (çocuk) tekerlekleri
+for(const s of[-1,1]){uzuv(V(-1,.67,s*.08),V(-1.02,.24,s*.44),.025,.025,0xc8ccd2,'denge',.5);G(new T.TorusGeometry(.17,.065,16,40),0x151515,-1.02,.235,s*.48,'denge',.9);G(C(.11,.08),0xffb000,-1.02,.235,s*.48,'denge').rotation.x=Math.PI/2}
+// insan: adım noktaları verilir
+const ten=0xc98e6b,mont=0xc8553d,pant=0x2e3a55;
+function govde(a,b,c,k){const m=G(new T.LatheGeometry([[0,0],[.15,.02],[.13,.25],[.19,.55],[.17,.68],[.06,.76],[0,.77]].map(p=>new T.Vector2(...p)),28),c,a.x,a.y,a.z,k,.8);const v=b.clone().sub(a);m.scale.set(.85,v.length()/.76,1.15);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
+function kafa(p,k){uzuv(V(p.x-.04,p.y-.2,p.z),p,.055,.055,ten,k);G(S(.15),ten,p.x,p.y,p.z,k).scale.y=1.18;G(new T.SphereGeometry(.158,28,14,0,7,0,1.35),0x2b1b12,p.x-.015,p.y+.03,p.z,k,.9).scale.y=1.15;
+G(S(.025),ten,p.x+.15,p.y-.01,p.z,k);for(const z of[-.055,.055])G(S(.017),0x222222,p.x+.137,p.y+.035,p.z+z,k)}
+const kalca=V(-.38,1.68,0),omuz=V(0,2.32,0),bas=V(.1,2.66,0);govde(kalca,omuz,mont);kafa(bas);
+for(const s of[-1,1]){const z=s*.13,o=V(-.01,2.24,s*.23),dr=V(.24,1.94,s*.34),el2=V(.55,1.76,s*.42);uzuv(o,dr,.085,.06,mont);uzuv(dr,el2,.058,.04,mont);G(S(.05),ten,el2.x,el2.y,el2.z);
+const ay=V(-.15+.2*s,.75-.12*s,s*.2),diz=V(.14+.08*s,1.22+.04*(1-s),s*.17),k0=V(kalca.x,kalca.y,z);uzuv(k0,diz,.115,.075,pant);uzuv(diz,ay,.072,.045,pant);uzuv(ay,V(ay.x+.17,ay.y-.04,ay.z),.06,.045,0xeeeeee);
+G(S(.04),0xffb000,.08,2.65,s*.155,'kulak',.3)}
+// yol ve çevre
+const zem=(g,c,y,x=0,z=0)=>{const m=G(g,c,x,y,z,0,1,0);m.rotation.x=-Math.PI/2;m.castShadow=false;return m};
+zem(new T.CircleGeometry(9,96),0x6f8f55,0);zem(new T.PlaneGeometry(17,5.2),0x45484e,.005);
+for(let x=-7;x<8;x+=1.6)zem(new T.PlaneGeometry(.8,.09),0xf2f2f2,.01,x,2.55);
+for(const k of[2.5,4.5,6.5]){const m=zem(new T.RingGeometry(k,k+.025,128),0xffb000,.02);m.material.transparent=true;m.material.opacity=.55}
+// güvenli rota ve kör noktadaki köpek
+for(let i=0;i<9;i++){const x=1.8+i*.7;zem(new T.CircleGeometry(.14,20),0x22cc66,.03,x,-.45*Math.sin(i*.45)).userData.k='rota';tik.push(sc.children[sc.children.length-1])}
+const kc=0x9a6a3a,kx=-.8,kz=-2;uzuv(V(kx-.3,.48,kz),V(kx+.25,.52,kz),.16,.18,kc,'kopek');uzuv(V(kx+.25,.55,kz),V(kx+.45,.78,kz),.09,.08,kc,'kopek');G(S(.13),kc,kx+.5,.82,kz,'kopek');uzuv(V(kx+.55,.8,kz),V(kx+.7,.76,kz),.06,.045,kc,'kopek');G(S(.028),0x111111,kx+.75,.77,kz,'kopek');
+for(const s of[-1,1]){G(S(.045),0x5a3a1c,kx+.46,.95,kz+s*.09,'kopek');for(const dx of[-.27,.22])uzuv(V(kx+dx,.45,kz+s*.11),V(kx+dx,.04,kz+s*.11),.055,.035,kc,'kopek')}
+uzuv(V(kx-.35,.55,kz),V(kx-.55,.8,kz),.04,.02,kc,'kopek');zem(new T.RingGeometry(.75,.85,48),0xff3030,.03,kx+.1,kz);
+const yb=V(4,.95,-1.2);govde(yb,V(4,1.55,-1.2),0x2a9d55,'yaya');kafa(V(4,1.85,-1.2),'yaya');
+for(const s of[-1,1]){const z=-1.2+s*.12,diz=V(4+s*.1,.52,z);uzuv(V(4,.95,z),diz,.1,.07,pant,'yaya');uzuv(diz,V(4+s*.2,.07,z),.065,.045,pant,'yaya');uzuv(V(4,1.47,z+s*.11),V(4-s*.18,.92,z+s*.17),.065,.035,0x2a9d55,'yaya')}
+function profil(n,w,c,k,ro,me){const s=new T.Shape();s.moveTo(...n[0]);for(const q of n.slice(1))q.length>2?s.quadraticCurveTo(...q):s.lineTo(...q);const g=new T.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelSize:.07,bevelThickness:.07,bevelSegments:5,curveSegments:24});return G(g,c,-4.5,0,2-w/2,k,ro,me)}
+profil([[-1.25,.32],[1.25,.32],[1.3,.5,1.3,.7],[.65,.85,.55,.9],[-.9,.9],[-1.25,.85,-1.25,.65]],.9,0xa81d2d,'araba',.25,.45);
+profil([[-.85,.95],[.5,.95],[.15,1.38],[-.2,1.5,-.55,1.35]],.8,0x1c2a3a,'araba',.05,.6);
+for(const x of[-5.3,-3.7])for(const z of[1.5,2.5]){G(new T.TorusGeometry(.22,.09,16,40),0x111111,x,.31,z,'araba',.9);G(C(.15,.1),0xc8ccd2,x,.31,z,'araba',.3,.7).rotation.x=Math.PI/2}
+uzuv(V(1,0,3.5),V(1,2.6,3.5),.09,.06,0x4a4f57,'direk');G(S(.14),0xfff1b0,1,2.68,3.5,'direk',.3);
+zem(new T.CircleGeometry(.55,11),0x0c0c0c,.015,3,1.3).userData.k='cukur';tik.push(sc.children[sc.children.length-1]);
+for(const[x,z]of[[-4,-5],[1,-6],[5,-4.5],[5,5]]){uzuv(V(x,0,z),V(x,1.3,z),.14,.09,0x6b4a2f);for(const[a,b,c,q]of[[0,1.8,0,.65],[.4,1.55,.2,.42],[-.4,1.6,-.15,.45],[0,2.3,.1,.4]])G(new T.IcosahedronGeometry(q,2),0x3f7a3a,x+a,b,z+c,0,1)}
+const info={
+arka:['Arka kamera ve sensör','Arkadan yaklaşan araçları ve bisikletleri görür, önceden uyarır.'],
+isik:['Ön ve arka ışık','Karanlıkta yolu aydınlatır, sürücüyü başkalarına gösterir.'],
+acil:['Acil durum düğmesi','Basılınca yakınlara konum gönderir. Fikir aşamasında bir özellik.'],
+gps:['GPS ile yol tarifi','“20 metre sonra sağa dön” gibi yönlendirme yapar.'],
+dusme:['Düşme algılama','Bisiklet devrilirse bir yakına konum gönderir.'],
+ses:['Sesli komut','Sürücü “Önümde ne var?” diye sorunca cevap verir.'],
+uzak:['Uzaktan yardımcı','Bir yakını kamerayı canlı izleyip sürücüyle konuşur.'],
+fren:['Fren desteği','Çok yakın engelde bisikleti yavaşlatır. Ani fren düşürebileceği için dikkatle test edilmeli.'],
+uyari:['Pil ve arıza uyarısı','Pil azalınca ya da kamera kirlenince sesle haber verir.'],
+lamba:['Trafik ışığı','Önde trafik ışığı kırmızı. Dur.'],
+denge:['Yardımcı tekerlekler','Düşük hızda ve ilk denemelerde dengede kalmaya yardım eder.'],
+rota:['Güvenli rota hafızası','Daha önce sorunsuz geçilen yolu kaydeder ve önerir.'],
+kopek:['Kör nokta ve köpek uyarısı','Dikkat, sol arkandan bir köpek yaklaşıyor.'],
+kamera:['360° kamera','Gidonda durur; yayaları, araçları, kaldırımı ve çukurları görür.'],
+sensor:['Mesafe sensörü','Yakındaki engeli kameradan bağımsız, çok hızlı algılar.'],
+beyin:['Yapay zekâ bilgisayarı','Görüntüyü cihazın içinde işler; internet kesilse de çalışır.'],
+kulak:['Kemik iletimli kulaklık','Betimlemeyi söyler, kulakları trafiğin sesine açık bırakır.'],
+titresim:['Titreşimli tutamaklar','Tehlike hangi taraftaysa o tutamak titrer. Konuşmadan daha hızlı uyarır.'],
+pil:['Pil','Kamera, sensör ve bilgisayarı besler.']};
+info.yaya=['Yaya','Önde solda, yaklaşık 4 metrede bir yaya var.'];
+info.araba=['Araba','Arkada sağda, yaklaşık 5 metrede bir araba var.'];
+info.direk=['Direk','Sağında, yaklaşık 4 metrede bir direk var.'];
+info.cukur=['Çukur','Dikkat, önde sağda 3 metrede çukur. Yavaşla.'];
+function anlat(m,ses){bilgi.textContent=m;if(ses&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='tr-TR';speechSynthesis.speak(u)}}
+function sec(k){anlat(info[k][0]+': '+info[k][1],true)}
+document.getElementById('betimle').onclick=()=>anlat(['lamba','kopek','cukur','yaya','direk','araba'].map(k=>info[k][1]).join(' '),true);
+for(const k of['rota','kopek','denge','lamba','gps','dusme','ses','uzak','fren','uyari','isik','acil','arka','kamera','sensor','beyin','kulak','titresim','pil']){const n=document.createElement('button');n.textContent=info[k][0];n.onclick=()=>sec(k);bar.appendChild(n)}
+// gezinme
+const h=V(0,1.2,0);let th=.8,ph=1.15,u=7,son=0,yol=0;const p=new Map();
+function koy(){cam.position.set(h.x+u*Math.sin(ph)*Math.cos(th),h.y+u*Math.cos(ph),h.z+u*Math.sin(ph)*Math.sin(th));cam.lookAt(h);r.render(sc,cam)}
+function boy(){r.setSize(el.clientWidth,el.clientHeight);cam.aspect=el.clientWidth/el.clientHeight;cam.updateProjectionMatrix();koy()}
+const yak=f=>{u=Math.max(1.5,Math.min(20,u*f));koy()};
+const c=r.domElement;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);p.set(e.pointerId,[e.clientX,e.clientY]);yol=p.size>1?99:0};
+c.onpointermove=e=>{const o=p.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];yol+=Math.abs(dx)+Math.abs(dy);p.set(e.pointerId,[e.clientX,e.clientY]);
+if(p.size===2){const[a,b]=[...p.values()],m=Math.hypot(a[0]-b[0],a[1]-b[1]);if(son)yak(son/m);son=m}else{th+=dx*.008;ph=Math.max(.15,Math.min(1.5,ph-dy*.008));koy()}};
+c.onpointerup=c.onpointercancel=e=>{p.delete(e.pointerId);son=0;if(e.type==='pointerup'&&yol<6){const q=c.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-q.left)/q.width*2-1,y:-(e.clientY-q.top)/q.height*2+1},cam);const x=ray.intersectObjects(tik)[0];if(x)sec(x.object.userData.k)}};
+c.addEventListener('wheel',e=>{e.preventDefault();yak(e.deltaY>0?1.1:.9)},{passive:false});
+function git(i,y){h.x+=-Math.cos(th)*i*.3-Math.sin(th)*-y*.3;h.z+=-Math.sin(th)*i*.3+Math.cos(th)*-y*.3;koy()}
+const tus={w:[1,0],s:[-1,0],a:[0,-1],d:[0,1],arrowup:[1,0],arrowdown:[-1,0],arrowleft:[0,-1],arrowright:[0,1]};
+addEventListener('keydown',e=>{const t=tus[e.key.toLowerCase()];if(t){e.preventDefault();git(...t)}});
+for(const[n,i,y]of[['İleri',1,0],['Geri',-1,0],['Sola',0,-1],['Sağa',0,1]]){const q=document.createElement('button');q.textContent=n;q.onclick=()=>git(i,y);bar.appendChild(q)}
+new ResizeObserver(boy).observe(el);boy();
+}
+</script>
+</body>
+</html>
